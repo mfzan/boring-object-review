@@ -8,6 +8,7 @@ held everything together.
 """
 
 import os
+import stat
 import sys
 from pathlib import Path
 
@@ -28,11 +29,18 @@ def main() -> int:
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(ENTRY_LINE, encoding="utf-8")
     os.chmod(OUTPUT_PATH, 0o644)
+    if stat.S_IMODE(OUTPUT_PATH.stat().st_mode) != 0o644:
+        print("error: output file is not mode 0644", file=sys.stderr)
+        return 1
 
     # Read it back and validate exactly what the judge will see.
     text = OUTPUT_PATH.read_text(encoding="utf-8")
     if text != ENTRY_LINE:
         print("error: output does not match the entry line", file=sys.stderr)
+        return 1
+    if text != text.strip():
+        print("error: entry has leading or trailing whitespace",
+              file=sys.stderr)
         return 1
     if not 1 <= len(text) <= 200:
         print(f"error: entry is {len(text)} characters, must be 1-200",
